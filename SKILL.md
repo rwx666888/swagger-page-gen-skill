@@ -35,13 +35,13 @@ swagger-page-gen/
 ```yaml
 # .page-gen.yml
 project:
-  name: my-admin              # 项目名称
-  root: /path/to/project      # 项目根目录绝对路径
+  name: my-admin # 项目名称
+  root: /path/to/project # 项目根目录绝对路径
 
 tech:
-  ui_library: element-plus    # element-plus | ant-design-vue
+  ui_library: element-plus # element-plus | ant-design-vue
   vue_version: 3
-  language: typescript        # typescript | javascript
+  language: typescript # typescript | javascript
   request_lib: axios
 
 paths:
@@ -50,27 +50,68 @@ paths:
   router: src/router/index.ts
   composables: src/composables
   types: src/types
+  request: src/utils/request # request 封装的导入路径（用于 import request from '...'）
+
+# ─── HTTP 请求封装行为配置 ────────────────────────────────────────────────────
+#
+# 核心问题：你的 request.ts 拦截器是否已经剥掉响应包装体（code/message/data）？
+#
+# 情况 A（推荐，本项目默认）：
+#   拦截器已处理，成功时直接返回 res.data，service 层拿到的就是业务数据本身。
+#   此时 response_unwrapped: true，生成的 service 函数返回类型直接写业务类型。
+#
+# 情况 B：
+#   拦截器未处理，service 层拿到的是完整包装体 { code, message, data }。
+#   此时 response_unwrapped: false，生成的 service 函数返回类型需包含包装层。
+#
+request:
+  # 拦截器是否已剥离响应包装体，直接返回 data
+  response_unwrapped: true
+
+  # 封装函数的导出方式
+  # named:   import { get, post, put, del } from '@/utils/request'
+  # default: import request from '@/utils/request'（用 request.get / request.post）
+  export_style: named # named | default  优先使用 named 导出，若不支持则使用 default 导出
+
+  # 函数名映射（export_style: named 时生效，按实际导出名填写）
+  method_names:
+    get: get
+    post: post
+    put: put
+    delete: del # 注意：delete 是保留字，通常导出为 del
+
+  # showAllRes 配置项名称（需要获取完整响应体时透传）
+  # 若拦截器不支持此功能，置为 null
+  show_all_res_option: showAllRes
+
+  # returnRaw 配置项名称（完全绕过拦截器时透传）
+  # 若拦截器不支持此功能，置为 null
+  return_raw_option: returnRaw
+
+  # hideGlobalMsg 配置项名称（静默错误时透传）
+  # 若拦截器不支持此功能，置为 null
+  hide_global_msg_option: hideGlobalMsg
 
 codegen:
   author: your-name
-  overwrite_view: true        # 同名视图是否覆盖
-  overwrite_api: false        # 同名API是否覆盖（建议false，走增量更新）
+  overwrite_view: true # 同名视图是否覆盖
+  overwrite_api: false # 同名API是否覆盖（建议false，走增量更新）
   page_suffix:
-    list: -list               # 列表页后缀，例：user-list.vue
-    form: -form               # 表单页后缀，例：user-form.vue
-    detail: -detail           # 详情页后缀，例：user-detail.vue
-  dir_suffix: -page           # 目录后缀，例：user-page/
+    list: -list # 列表页后缀，例：user-list.vue
+    form: -form # 表单页后缀，例：user-form.vue
+    detail: -detail # 详情页后缀，例：user-detail.vue
+  dir_suffix: -page # 目录后缀，例：user-page/
 
 pagination:
-  exclude_params:             # 不参与用户交互的分页参数
+  exclude_params: # 不参与用户交互的分页参数
     - pageSize
     - currentPage
     - pageNum
 
 router:
-  group_by_tag: true          # 是否按 swagger tag 分组路由
-  level1_suffix: Menu         # 一级路由名称后缀
-  level2_suffix: Page         # 二级路由名称后缀
+  group_by_tag: true # 是否按 swagger tag 分组路由
+  level1_suffix: Menu # 一级路由名称后缀
+  level2_suffix: Page # 二级路由名称后缀
 ```
 
 ## 快速开始
@@ -100,4 +141,4 @@ Claude 在执行任何生成任务前，**必须**按以下顺序读取：
 4. 对应的 `adapter/*.md` — 根据配置中 `ui_library` 加载
 5. 对应的任务 skill — 根据用户需求加载
 
-**不要跳过前三步**，否则生成代码会违反规范或使用错误的UI组件。
+**不要跳过前三步**，否则生成代码会违反规范或使用错误的 UI 组件。

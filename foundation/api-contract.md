@@ -1,155 +1,257 @@
 ---
 name: api-contract
-description: API 服务层封装规范。定义 service 文件结构、请求函数写法、响应类型处理。所有生成的 service 文件必须遵守本规范。
+description: API 服务层封装规范。定义 service 文件结构、请求函数写法、响应类型处理。所有生成的 service 文件必须遵守本规范。生成前必须读取 .page-gen.yml 中的 request 配置块。
 ---
 
 # API 契约规范（Foundation Layer）
 
+> 生成任何 service 文件前，**必须先读取** `.page-gen.yml` 中的 `request` 配置块，  
+> 根据 `response_unwrapped`、`export_style`、`method_names` 决定生成代码的形态。
+
 ---
 
-## 1. 响应结构约定
+## 1. 响应解包模式（最关键配置）
 
-所有接口响应遵循统一格式（如与实际项目不符，需在生成时调整）：
+### 模式 A：`response_unwrapped: true`（推荐，拦截器已剥离包装体）
+
+拦截器在响应成功时已自动执行 `return res.data`，service 层拿到的**直接是业务数据**，
+无需再 `.data` 取值。
 
 ```typescript
-// src/types/common.ts — 通用响应类型
-export interface ApiResponse<T = unknown> {
-  code: number
-  message: string
-  data: T
-}
+// service 函数 —— 返回类型直接写业务类型
+export const getUserList = (params: UserListQuery) =>
+  get<PageResult<UserListItem>>("/api/user/list", params);
 
+// composable 中使用 —— 直接解构，无包装层
+const res = await getUserList(params);
+tableData.value = res.list; // ✅ 直接是 PageResult<UserListItem>
+total.value = res.total;
+```
+
+**类型辅助（src/types/common.ts）：**
+
+```typescript
+// 分页结果（业务数据层，不含 code/message 包装）
 export interface PageResult<T = unknown> {
-  list: T[]
-  total: number
-  currentPage: number
-  pageSize: number
+  list: T[];
+  total: number;
+  currentPage?: number;
+  pageSize?: number;
 }
 
-// 列表接口响应
-export type ListResponse<T> = ApiResponse<PageResult<T>>
-// 详情/操作接口响应
-export type DataResponse<T> = ApiResponse<T>
+// 操作类接口的返回（新增/编辑/删除，data 通常为 null 或 id）
+export type ActionResult = null | number | string;
 ```
 
 ---
 
-## 2. Service 文件规范
+### 模式 B：`response_unwrapped: false`（拦截器未处理，返回完整包装体）
 
-### 标准结构
+service 层拿到的是 `{ code, message, data }`，composable 中需要 `.data` 取值。
+
+```typescript
+// service 函数 —— 返回类型需包含包装层
+export const getUserList = (params: UserListQuery) =>
+  get<ApiResponse<PageResult<UserListItem>>>("/api/user/list", params);
+
+// composable 中使用
+const res = await getUserList(params);
+tableData.value = res.data.list; // ✅ 需要 .data 才能拿到业务数据
+total.value = res.data.total;
+```
+
+**类型辅助（src/types/common.ts）：**
+
+```typescript
+export interface ApiResponse<T = unknown> {
+  code: number;
+  message: string;
+  data: T;
+}
+
+export interface PageResult<T = unknown> {
+  list: T[];
+  total: number;
+}
+```
+
+---
+
+## 2. 请求函数导出方式
+
+根据 `.page-gen.yml` 中的 `export_style` 决定 import 写法：
+
+### `export_style: named`（具名导出，如本项目）
+
+```typescript
+// 导入
+import { get, post, put, del } from "@/utils/request";
+
+// 使用（注意：method_names.delete 配置为 del）
+export const getUserList = (params: UserListQuery) =>
+  get<PageResult<UserListItem>>("/api/user/list", params);
+
+export const createUser = (data: UserFormData) =>
+  post<ActionResult>("/api/user/create", data);
+
+export const updateUser = (id: number, data: UserFormData) =>
+  put<ActionResult>(`/api/user/${id}`, data);
+
+export const deleteUser = (id: number) => del<ActionResult>(`/api/user/${id}`);
+```
+
+### `export_style: default`（默认导出）
+
+```typescript
+// 导入
+import request from "@/utils/request";
+
+// 使用
+export const getUserList = (params: UserListQuery) =>
+  request.get<PageResult<UserListItem>>("/api/user/list", { params });
+
+export const createUser = (data: UserFormData) =>
+  request.post<ActionResult>("/api/user/create", data);
+```
+
+---
+
+## 3. 特殊场景配置项透传
+
+当接口需要覆盖拦截器默认行为时，通过第三个 config 参数透传。  
+**以下配置项的字段名来自 `.page-gen.yml` 中的对应配置，若为 null 则不生成相关代码。**
+
+### 获取完整响应体（showAllRes）
+
+> 适用场景：需要读取 `code` 或 `message` 字段，而不只是 `data`
+
+```typescript
+// response_unwrapped: true 时，默认拿到的是 data
+// 若某个接口需要完整的 { code, message, data }，透传 showAllRes: true
+export const getUserListWithMeta = (params: UserListQuery) =>
+  get<ApiResponse<PageResult<UserListItem>>>(
+    "/api/user/list",
+    params,
+    { showAllRes: true } // ← showAllRes 来自配置 show_all_res_option
+  );
+```
+
+### 完全绕过拦截器（returnRaw）
+
+> 适用场景：文件下载、需要读取响应头等特殊接口
+
+```typescript
+export const downloadUserExport = (params: UserListQuery) =>
+  get<Blob>(
+    "/api/user/export",
+    params,
+    { returnRaw: true, responseType: "blob" } // ← returnRaw 来自配置 return_raw_option
+  );
+```
+
+### 静默错误（hideGlobalMsg）
+
+> 适用场景：后台轮询、不希望弹出全局错误提示的接口
+
+```typescript
+export const checkTaskStatus = (taskId: string) =>
+  get<TaskStatus>(
+    `/api/task/${taskId}/status`,
+    {},
+    { hideGlobalMsg: true } // ← hideGlobalMsg 来自配置 hide_global_msg_option
+  );
+```
+
+---
+
+## 4. 完整 Service 文件示例
+
+以用户模块为例，`response_unwrapped: true` + `export_style: named`：
 
 ```typescript
 // src/services/user.ts
-import request from '@/utils/request'
-import type { 
-  UserListItem, 
-  UserListQuery, 
-  UserFormData,
-} from '@/types/user'
-import type { ListResponse, DataResponse } from '@/types/common'
+import { get, post, put, del } from "@/utils/request";
+import type { PageResult, ActionResult } from "@/types/common";
+import type { UserListItem, UserListQuery, UserFormData } from "@/types/user";
 
 /**
  * 获取用户列表
  */
-export function getUserList(params: UserListQuery & { currentPage: number; pageSize: number }) {
-  return request.get<ListResponse<UserListItem>>('/api/user/list', { params })
-}
+export const getUserList = (
+  params: UserListQuery & { currentPage: number; pageSize: number }
+) => get<PageResult<UserListItem>>("/api/user/list", params);
 
 /**
  * 获取用户详情
  */
-export function getUserDetail(id: number) {
-  return request.get<DataResponse<UserListItem>>(`/api/user/${id}`)
-}
+export const getUserDetail = (id: number) =>
+  get<UserListItem>(`/api/user/${id}`);
 
 /**
  * 创建用户
  */
-export function createUser(data: UserFormData) {
-  return request.post<DataResponse<null>>('/api/user/create', data)
-}
+export const createUser = (data: UserFormData) =>
+  post<ActionResult>("/api/user/create", data);
 
 /**
  * 更新用户
  */
-export function updateUser(id: number, data: UserFormData) {
-  return request.put<DataResponse<null>>(`/api/user/${id}`, data)
-}
+export const updateUser = (id: number, data: UserFormData) =>
+  put<ActionResult>(`/api/user/${id}`, data);
 
 /**
  * 删除用户
  */
-export function deleteUser(id: number) {
-  return request.delete<DataResponse<null>>(`/api/user/${id}`)
-}
+export const deleteUser = (id: number) => del<ActionResult>(`/api/user/${id}`);
 ```
-
-### 增量更新规则
-
-- 同名接口函数：**跳过**（不覆盖，由用户手动处理差异）
-- 新增接口函数：**追加**到文件末尾
-- 文件不存在：**创建**新文件
 
 ---
 
-## 3. Request 封装模板
+## 5. Composable 中的调用方式
 
-### axios 封装（如项目无自定义封装，使用此模板）
+根据 `response_unwrapped` 决定取值方式，**生成 composable 时必须对应**：
 
 ```typescript
-// src/utils/request.ts
-import axios from 'axios'
-import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
-
-const instance: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '',
-  timeout: 15000,
-  headers: { 'Content-Type': 'application/json' },
-})
-
-// 请求拦截
-instance.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token')
-    if (token) config.headers.Authorization = `Bearer ${token}`
-    return config
-  },
-  (error) => Promise.reject(error)
-)
-
-// 响应拦截
-instance.interceptors.response.use(
-  (response: AxiosResponse) => {
-    const { code, message, data } = response.data
-    if (code === 200) return response.data
-    // 业务错误统一处理
-    return Promise.reject(new Error(message || '请求失败'))
-  },
-  (error) => {
-    // HTTP 错误
-    const status = error.response?.status
-    const msgMap: Record<number, string> = {
-      401: '登录已过期，请重新登录',
-      403: '没有操作权限',
-      404: '请求的资源不存在',
-      500: '服务器内部错误',
-    }
-    console.error(msgMap[status] || error.message)
-    return Promise.reject(error)
+// response_unwrapped: true ——— 直接取业务数据
+const fetchList = async () => {
+  loading.value = true;
+  try {
+    const res = await getUserList({ ...queryForm, ...pagination });
+    tableData.value = res.list ?? []; // ✅ res 就是 PageResult<UserListItem>
+    pagination.total = res.total ?? 0;
+  } finally {
+    loading.value = false;
   }
-)
+};
 
-export default instance
+// response_unwrapped: false ——— 需要 .data 取值
+const fetchList = async () => {
+  loading.value = true;
+  try {
+    const res = await getUserList({ ...queryForm, ...pagination });
+    tableData.value = res.data.list ?? []; // ✅ res 是 ApiResponse<PageResult<...>>
+    pagination.total = res.data.total ?? 0;
+  } finally {
+    loading.value = false;
+  }
+};
 ```
 
 ---
 
-## 4. 生成规则
+## 6. 生成规则
 
-生成 service 文件时：
+生成 service 文件时，按以下顺序决策：
 
-1. 从 PageSchema.meta 中读取所有 `*Api` 字段
-2. 按照接口类型生成对应函数：`listApi` → `getXxxList`，`createApi` → `createXxx`，以此类推
-3. 函数命名规则：`动词 + moduleNamePascal + [List/Detail]`
-4. 每个函数上方必须有 JSDoc 注释（接口描述来自 swagger desc）
-5. 所有参数和返回值必须有 TypeScript 类型
+1. 读取 `.page-gen.yml` → `request` 配置块
+2. 根据 `export_style` 决定 import 语句
+3. 根据 `method_names` 决定函数调用名（`get`/`post`/`put`/`del` 或其他）
+4. 根据 `response_unwrapped` 决定返回类型泛型（直接业务类型 or 包一层 ApiResponse）
+5. 从 PageSchema.meta 中读取所有 `*Api` 字段，逐一生成函数
+6. 每个函数上方必须有 JSDoc（接口描述来自 swagger desc）
+
+**增量更新规则：**
+
+- 同名函数已存在 → **跳过**，报告中标注
+- 新函数 → 追加到文件末尾
+- 文件不存在 → 创建新文件
