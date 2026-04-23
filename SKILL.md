@@ -1,0 +1,103 @@
+---
+name: swagger-page-gen
+description: 基于 Swagger/OpenAPI 文档自动生成 Vue3 CRUD 页面的完整技能体系。当用户提到"根据swagger生成页面"、"生成列表页/表单页/详情页"、"从接口文档生成代码"、"生成CRUD页面"时触发。支持 Element Plus 和 Ant Design Vue，自动生成视图、API、路由，支持增量更新。
+---
+
+# Swagger Page Gen — 主入口
+
+## 目录结构
+
+```
+swagger-page-gen/
+├── SKILL.md                         # 本文件，总入口与使用说明
+├── foundation/
+│   ├── coding-conventions.md        # 编码规范（TS、composables、文件组织）
+│   ├── api-contract.md              # API 请求封装规范
+│   └── page-schema.md               # PageSchema 数据契约（各层通信接口）
+├── domain/
+│   ├── swagger-analyzer.md          # Swagger 解析与字段推断
+│   ├── crud-list.md                 # 列表页模式（与UI无关）
+│   ├── crud-form.md                 # 表单页模式（与UI无关）
+│   └── crud-detail.md              # 详情页模式（与UI无关）
+├── adapter/
+│   ├── element-plus.md              # Element Plus 组件映射与用法
+│   ├── ant-design-vue.md            # Ant Design Vue 组件映射与用法
+│   └── http-client.md               # axios 请求封装模板
+└── workflow/
+    ├── swagger-to-crud.md           # 主流程：一键从 swagger 生成全套页面
+    └── incremental-update.md        # 增量更新：路由/API 增量合并
+```
+
+## 使用前：项目配置
+
+在项目根目录创建 `.page-gen.yml`，所有生成行为依赖此配置，**只需填写一次**：
+
+```yaml
+# .page-gen.yml
+project:
+  name: my-admin              # 项目名称
+  root: /path/to/project      # 项目根目录绝对路径
+
+tech:
+  ui_library: element-plus    # element-plus | ant-design-vue
+  vue_version: 3
+  language: typescript        # typescript | javascript
+  request_lib: axios
+
+paths:
+  views: src/views
+  services: src/services
+  router: src/router/index.ts
+  composables: src/composables
+  types: src/types
+
+codegen:
+  author: your-name
+  overwrite_view: true        # 同名视图是否覆盖
+  overwrite_api: false        # 同名API是否覆盖（建议false，走增量更新）
+  page_suffix:
+    list: -list               # 列表页后缀，例：user-list.vue
+    form: -form               # 表单页后缀，例：user-form.vue
+    detail: -detail           # 详情页后缀，例：user-detail.vue
+  dir_suffix: -page           # 目录后缀，例：user-page/
+
+pagination:
+  exclude_params:             # 不参与用户交互的分页参数
+    - pageSize
+    - currentPage
+    - pageNum
+
+router:
+  group_by_tag: true          # 是否按 swagger tag 分组路由
+  level1_suffix: Menu         # 一级路由名称后缀
+  level2_suffix: Page         # 二级路由名称后缀
+```
+
+## 快速开始
+
+### 方式一：一键生成（推荐）
+
+读取 `workflow/swagger-to-crud.md`，提供 swagger JSON 或 URL：
+
+```
+请根据以下 swagger 接口生成完整的 CRUD 页面：
+[粘贴 swagger JSON 或提供 URL]
+```
+
+### 方式二：分步生成
+
+1. 先读 `domain/swagger-analyzer.md` 解析接口，确认 PageSchema
+2. 再读对应的 `domain/crud-*.md` 生成页面结构
+3. 最后读对应的 `adapter/*.md` 落地为具体 UI 组件代码
+
+## Skill 读取规则
+
+Claude 在执行任何生成任务前，**必须**按以下顺序读取：
+
+1. `foundation/page-schema.md` — 了解数据契约（必读）
+2. `foundation/coding-conventions.md` — 了解编码规范（必读）
+3. `.page-gen.yml` — 读取项目配置（必读）
+4. 对应的 `adapter/*.md` — 根据配置中 `ui_library` 加载
+5. 对应的任务 skill — 根据用户需求加载
+
+**不要跳过前三步**，否则生成代码会违反规范或使用错误的UI组件。
