@@ -176,7 +176,7 @@ import {
   get{ModuleNamePascal}Detail,
   create{ModuleNamePascal},
   update{ModuleNamePascal},
-} from '@/services/{moduleName}'
+} from '@/api/{moduleName}'
 import type { {ModuleNamePascal}FormData } from '@/types/{moduleName}'
 
 export function use{ModuleNamePascal}Form(props: any, emit: any) {

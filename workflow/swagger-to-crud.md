@@ -29,22 +29,22 @@ description: 主工作流：从 Swagger 接口一键生成完整 CRUD 页面套�
 ```
 Phase 1: 解析
   └── swagger-analyzer → 输出 PageSchema（草稿）
-  
+
 Phase 2: 用户确认
   └── 输出确认摘要 → 等待用户确认或修改
-  
+
 Phase 3: 并行生成
   ├── types/{module}.ts            — 类型定义
-  ├── services/{module}.ts         — API 函数
+  ├── api/{module}.ts         — API 函数
   ├── composables/use-{module}-list.ts  — 列表逻辑
   ├── composables/use-{module}-form.ts  — 表单逻辑
   ├── views/{module}-page/{module}-list.vue  — 列表页
   ├── views/{module}-page/{module}-form.vue  — 表单弹窗
   └── views/{module}-page/{module}-detail.vue — 详情页（可选）
-  
+
 Phase 4: 路由片段
   └── 输出路由配置片段（不直接写入，由用户手动或 incremental-update 处理）
-  
+
 Phase 5: 完成报告
   └── 输出文件清单 + 待处理事项
 ```
@@ -65,6 +65,7 @@ C. 自然语言描述的接口
 ```
 
 若用户提供 URL，先提示：
+
 ```
 请确认 swagger JSON 可以直接访问（无需登录），或将 JSON 内容直接粘贴给我。
 ```
@@ -77,14 +78,14 @@ C. 自然语言描述的接口
 
 **等待用户输入，支持以下操作：**
 
-| 用户输入 | 处理方式 |
-|---------|---------|
-| "确认" / "ok" / "开始生成" | 进入 Phase 3 |
-| 修改某个字段的中文标签 | 更新 PageSchema 后重新显示摘要 |
-| "不需要详情页" | 从生成列表中移除 detail |
-| "表单用整页，不用弹窗" | 修改 formMode 为 'page' |
-| "只生成列表页" | 仅生成 list 相关文件 |
-| 添加某字段的 options | 更新对应 field.options |
+| 用户输入                   | 处理方式                       |
+| -------------------------- | ------------------------------ |
+| "确认" / "ok" / "开始生成" | 进入 Phase 3                   |
+| 修改某个字段的中文标签     | 更新 PageSchema 后重新显示摘要 |
+| "不需要详情页"             | 从生成列表中移除 detail        |
+| "表单用整页，不用弹窗"     | 修改 formMode 为 'page'        |
+| "只生成列表页"             | 仅生成 list 相关文件           |
+| 添加某字段的 options       | 更新对应 field.options         |
 
 **常见需要用户补充的信息：**
 
@@ -118,7 +119,7 @@ C. 自然语言描述的接口
 调用规则：基于 PageSchema.meta 中的接口定义，参考 `foundation/api-contract.md`。
 
 ```typescript
-// src/services/{moduleName}.ts
+// src/api/{moduleName}.ts
 // 生成：list / create / update / delete / detail 函数
 // 参数类型、返回类型来自文件1
 ```
@@ -201,12 +202,12 @@ C. 自然语言描述的接口
 
 ### 已生成文件（共 N 个）
 
-| 文件 | 状态 |
-|------|------|
-| src/types/user.ts | ✅ 新建 |
-| src/services/user.ts | ✅ 新建 |
-| src/composables/use-user-list.ts | ✅ 新建 |
-| src/composables/use-user-form.ts | ✅ 新建 |
+| 文件                              | 状态    |
+| --------------------------------- | ------- |
+| src/types/user.ts                 | ✅ 新建 |
+| src/api/user.ts                   | ✅ 新建 |
+| src/composables/use-user-list.ts  | ✅ 新建 |
+| src/composables/use-user-form.ts  | ✅ 新建 |
 | src/views/user-page/user-list.vue | ✅ 新建 |
 | src/views/user-page/user-form.vue | ✅ 新建 |
 
@@ -218,7 +219,7 @@ C. 自然语言描述的接口
 
 ### 📌 TODO 注释位置
 
-- `src/services/user.ts:23` — 检查接口地址是否与实际环境一致
+- `src/api/user.ts:23` — 检查接口地址是否与实际环境一致
 - `src/views/user-page/user-form.vue:45` — 加载角色列表选项
 - `src/composables/use-user-list.ts:67` — 导出功能占位
 
@@ -233,13 +234,13 @@ C. 自然语言描述的接口
 
 ## 错误处理与回退
 
-| 错误情况 | 处理方式 |
-|---------|---------|
-| swagger 无法解析 | 停在 Phase 1，请用户检查格式 |
-| 找不到 .page-gen.yml | 提示用户创建配置文件，提供模板 |
-| 某个文件已存在且 overwrite=false | 跳过该文件，在报告中标注 |
-| 字段类型无法推断 | 默认为 input，在 TODO 中标注 |
-| 接口超过 30 个字段 | 提示用户确认是否全部纳入，建议按使用频率筛选 |
+| 错误情况                         | 处理方式                                     |
+| -------------------------------- | -------------------------------------------- |
+| swagger 无法解析                 | 停在 Phase 1，请用户检查格式                 |
+| 找不到 .page-gen.yml             | 提示用户创建配置文件，提供模板               |
+| 某个文件已存在且 overwrite=false | 跳过该文件，在报告中标注                     |
+| 字段类型无法推断                 | 默认为 input，在 TODO 中标注                 |
+| 接口超过 30 个字段               | 提示用户确认是否全部纳入，建议按使用频率筛选 |
 
 ---
 

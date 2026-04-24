@@ -65,7 +65,7 @@ description: 基于 PageSchema 生成详情页。渲染为描述列表（只读�
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { get{ModuleNamePascal}Detail } from '@/services/{moduleName}'
+import { get{ModuleNamePascal}Detail } from '@/api/{moduleName}'
 import type { {ModuleNamePascal}ListItem } from '@/types/{moduleName}'
 
 

@@ -169,7 +169,7 @@ export const checkTaskStatus = (taskId: string) =>
 以用户模块为例，`response_unwrapped: true` + `export_style: named`：
 
 ```typescript
-// src/services/user.ts
+// src/api/user.ts
 import { get, post, put, del } from "@/utils/request";
 import type { PageResult, ActionResult } from "@/types/common";
 import type { UserListItem, UserListQuery, UserFormData } from "@/types/user";

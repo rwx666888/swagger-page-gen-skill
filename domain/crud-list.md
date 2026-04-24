@@ -25,7 +25,7 @@ src/
 │   └── {moduleName}-list.vue          # 列表页主文件
 ├── composables/
 │   └── use-{moduleName}-list.ts       # 列表业务逻辑
-├── services/
+├── api/
 │   └── {moduleName}.ts                # API 函数（增量）
 └── types/
     └── {moduleName}.ts                # 类型定义（增量）
@@ -195,7 +195,7 @@ import { ref, reactive, onMounted } from 'vue'
 import {
   get{ModuleNamePascal}List,
   delete{ModuleNamePascal},
-} from '@/services/{moduleName}'
+} from '@/api/{moduleName}'
 import type { {ModuleNamePascal}ListItem, {ModuleNamePascal}Query } from '@/types/{moduleName}'
 
 export function use{ModuleNamePascal}List() {

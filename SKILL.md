@@ -46,7 +46,7 @@ tech:
 
 paths:
   views: src/views
-  services: src/services
+  api: src/api
   router: src/router/index.ts
   composables: src/composables
   types: src/types
