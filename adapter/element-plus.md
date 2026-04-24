@@ -12,21 +12,21 @@ description: Element Plus 组件映射与具体用法。当项目配置 ui_libra
 
 ## 组件映射总表
 
-| FormItemType | Element Plus 组件 | 导入方式 |
-|-------------|-----------------|---------|
-| `input` | `<el-input>` | 自动全局注册（无需单独导入） |
-| `textarea` | `<el-input type="textarea">` | — |
-| `inputNumber` | `<el-input-number>` | — |
-| `select` | `<el-select>` + `<el-option>` | — |
-| `multiSelect` | `<el-select multiple>` + `<el-option>` | — |
-| `radio` | `<el-radio-group>` + `<el-radio-button>` | — |
-| `checkbox` | `<el-checkbox-group>` + `<el-checkbox>` | — |
-| `datePicker` | `<el-date-picker type="date">` | — |
-| `dateTimePicker` | `<el-date-picker type="datetime">` | — |
-| `dateRange` | `<el-date-picker type="daterange">` | — |
-| `dateTimeRange` | `<el-date-picker type="datetimerange">` | — |
-| `switch` | `<el-switch>` | — |
-| `upload` | `<el-upload>` | — |
+| FormItemType     | Element Plus 组件                        | 导入方式                     |
+| ---------------- | ---------------------------------------- | ---------------------------- |
+| `input`          | `<el-input>`                             | 自动全局注册（无需单独导入） |
+| `textarea`       | `<el-input type="textarea">`             | —                            |
+| `inputNumber`    | `<el-input-number>`                      | —                            |
+| `select`         | `<el-select>` + `<el-option>`            | —                            |
+| `multiSelect`    | `<el-select multiple>` + `<el-option>`   | —                            |
+| `radio`          | `<el-radio-group>` + `<el-radio-button>` | —                            |
+| `checkbox`       | `<el-checkbox-group>` + `<el-checkbox>`  | —                            |
+| `datePicker`     | `<el-date-picker type="date">`           | —                            |
+| `dateTimePicker` | `<el-date-picker type="datetime">`       | —                            |
+| `dateRange`      | `<el-date-picker type="daterange">`      | —                            |
+| `dateTimeRange`  | `<el-date-picker type="datetimerange">`  | —                            |
+| `switch`         | `<el-switch>`                            | —                            |
+| `upload`         | `<el-upload>`                            | —                            |
 
 ---
 
@@ -34,10 +34,10 @@ description: Element Plus 组件映射与具体用法。当项目配置 ui_libra
 
 ```typescript
 // Element Plus 消息/弹窗（需要手动导入）
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox } from "element-plus";
 ```
 
-> 其余 el-* 组件通过 unplugin-vue-components 自动导入，无需手动 import。
+> 其余 el-\* 组件通过 unplugin-vue-components 自动导入，无需手动 import。
 
 ---
 
@@ -177,6 +177,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 ```
 
 > 提交时需在 composable 中拆分：
+>
 > ```typescript
 > const handleSearch = () => {
 >   const [startDate, endDate] = queryForm.{fieldName}Range ?? [null, null]
@@ -316,22 +317,18 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 ### [SUCCESS_MESSAGE]
 
 ```typescript
-ElMessage.success('操作成功')
+ElMessage.success("操作成功");
 ```
 
 ### [CONFIRM_DELETE]
 
 ```typescript
-await ElMessageBox.confirm(
-  '确认删除该条数据？删除后不可恢复。',
-  '警告',
-  {
-    confirmButtonText: '确认删除',
-    cancelButtonText: '取消',
-    type: 'warning',
-    confirmButtonClass: 'el-button--danger',
-  }
-)
+await ElMessageBox.confirm("确认删除该条数据？删除后不可恢复。", "警告", {
+  confirmButtonText: "确认删除",
+  cancelButtonText: "取消",
+  type: "warning",
+  confirmButtonClass: "el-button--danger",
+});
 ```
 
 ---
@@ -341,11 +338,7 @@ await ElMessageBox.confirm(
 ### [SEARCH_FORM] 完整写法
 
 ```vue
-<el-form
-  ref="queryFormRef"
-  :model="queryForm"
-  inline
->
+<el-form ref="queryFormRef" :model="queryForm" inline>
   <el-form-item label="{fieldLabel}" prop="{fieldName}">
     <!-- [具体组件] -->
   </el-form-item>
@@ -369,10 +362,10 @@ await ElMessageBox.confirm(
 
 ```typescript
 // 状态枚举的标签转换（以 status 字段为例）
-const STATUS_TAG_TYPE: Record<number, string> = { 1: 'success', 0: 'danger' }
-const getStatusLabel = (val: number) => 
-  USER_STATUS_OPTIONS.find(o => o.value === val)?.label ?? '-'
-const getStatusTagType = (val: number) => STATUS_TAG_TYPE[val] ?? 'info'
+const STATUS_TAG_TYPE: Record<number, string> = { 1: "success", 0: "danger" };
+const getStatusLabel = (val: number) =>
+  USER_STATUS_OPTIONS.find((o) => o.value === val)?.label ?? "-";
+const getStatusTagType = (val: number) => STATUS_TAG_TYPE[val] ?? "info";
 ```
 
 ---
@@ -400,17 +393,17 @@ const getStatusTagType = (val: number) => STATUS_TAG_TYPE[val] ?? 'info'
 <style scoped lang="scss">
 .{moduleName}-list {
   padding: 16px;
-  
+
   .el-form {
     margin-bottom: 16px;
   }
-  
+
   .toolbar {
     display: flex;
     justify-content: flex-end;
     margin-bottom: 12px;
   }
-  
+
   .el-pagination {
     margin-top: 16px;
     justify-content: flex-end;
@@ -418,3 +411,96 @@ const getStatusTagType = (val: number) => STATUS_TAG_TYPE[val] ?? 'info'
 }
 </style>
 ```
+
+---
+
+## [IMPORT_MESSAGE]
+
+```typescript
+import { ElMessage } from "element-plus";
+```
+
+## [IMPORT_CONFIRM]
+
+```typescript
+import { ElMessageBox } from "element-plus";
+```
+
+---
+
+## 列表页样式（写入 {moduleName}-list.vue 的 style 块）
+
+```scss
+/* 由 adapter 提供，写入 <style scoped lang="scss"> */
+.{moduleName}-list {
+  /* 查询区下边距 */
+  :deep(.el-form--inline) {
+    margin-bottom: 12px;
+  }
+
+  /* 工具栏 */
+  .toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+  }
+
+  /* 分页 */
+  :deep(.el-pagination) {
+    margin-top: 16px;
+    justify-content: flex-end;
+  }
+}
+```
+
+---
+
+## [DETAIL_CONTAINER]
+
+```vue
+<el-card shadow="never" class="detail-card">
+  <!-- 内容区 -->
+</el-card>
+```
+
+```scss
+/* 写入 {moduleName}-detail.vue 的 style 块 */
+.detail-card {
+  margin: 16px;
+}
+```
+
+## [BACK_BUTTON]
+
+```vue
+<el-button :icon="ArrowLeft" @click="router.back()">返回</el-button>
+```
+
+```typescript
+// script setup 中导入
+import { ArrowLeft } from "@element-plus/icons-vue";
+```
+
+## [EDIT_BUTTON]
+
+```vue
+<el-button type="primary" @click="handleEdit">编辑</el-button>
+```
+
+## [DESCRIPTIONS_COMPONENT]
+
+```vue
+<el-descriptions :column="2" border style="margin-top: 16px">
+  <el-descriptions-item
+    v-for="field in detailFields"
+    :key="field.name"
+    :label="field.label"
+    :span="field.span ?? 1"
+  >
+    {{ formatDetailValue(field, detail?.[field.name]) }}
+  </el-descriptions-item>
+</el-descriptions>
+```
+
+> `detailFields` 是从 `PageSchema.detailFields` 导入的静态数组（在 script setup 中直接声明），
+> `formatDetailValue` 由 `crud-detail.md` 的值格式化函数提供，与本 adapter 无关。

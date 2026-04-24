@@ -12,29 +12,29 @@ description: Ant Design Vue 组件映射与具体用法。当项目配置 ui_lib
 
 ## 组件映射总表
 
-| FormItemType | Ant Design Vue 组件 |
-|-------------|-------------------|
-| `input` | `<a-input>` |
-| `textarea` | `<a-textarea>` |
-| `inputNumber` | `<a-input-number>` |
-| `select` | `<a-select>` |
-| `multiSelect` | `<a-select mode="multiple">` |
-| `radio` | `<a-radio-group>` |
-| `checkbox` | `<a-checkbox-group>` |
-| `datePicker` | `<a-date-picker>` |
-| `dateTimePicker` | `<a-date-picker show-time>` |
-| `dateRange` | `<a-range-picker>` |
-| `dateTimeRange` | `<a-range-picker show-time>` |
-| `switch` | `<a-switch>` |
-| `upload` | `<a-upload>` |
+| FormItemType     | Ant Design Vue 组件          |
+| ---------------- | ---------------------------- |
+| `input`          | `<a-input>`                  |
+| `textarea`       | `<a-textarea>`               |
+| `inputNumber`    | `<a-input-number>`           |
+| `select`         | `<a-select>`                 |
+| `multiSelect`    | `<a-select mode="multiple">` |
+| `radio`          | `<a-radio-group>`            |
+| `checkbox`       | `<a-checkbox-group>`         |
+| `datePicker`     | `<a-date-picker>`            |
+| `dateTimePicker` | `<a-date-picker show-time>`  |
+| `dateRange`      | `<a-range-picker>`           |
+| `dateTimeRange`  | `<a-range-picker show-time>` |
+| `switch`         | `<a-switch>`                 |
+| `upload`         | `<a-upload>`                 |
 
 ---
 
 ## 导入声明
 
 ```typescript
-import { message, Modal } from 'ant-design-vue'
-import dayjs from 'dayjs'
+import { message, Modal } from "ant-design-vue";
+import dayjs from "dayjs";
 
 // 注意：Ant Design Vue 日期组件使用 dayjs 对象
 // 与 Element Plus 使用字符串不同，需要在 composable 中做转换
@@ -44,17 +44,17 @@ import dayjs from 'dayjs'
 
 ## 关键差异说明（与 Element Plus 的不同点）
 
-| 场景 | Element Plus | Ant Design Vue |
-|------|-------------|---------------|
-| 日期值格式 | 字符串 `'2024-01-01'` | dayjs 对象，提交前需 `.format()` |
-| 表单绑定 | `:model="formData"` | `:model="formData"`（一致） |
-| 表单验证 | `:rules="rules"` | `:rules="rules"`（一致） |
-| 加载状态 | `v-loading="loading"` | `:loading="loading"`（在 spin 组件上）|
-| 弹窗 | `el-dialog` | `a-modal` |
-| 分页 | `el-pagination` | `a-pagination` |
-| 消息提示 | `ElMessage.success()` | `message.success()` |
-| 确认弹窗 | `ElMessageBox.confirm()` | `Modal.confirm()` |
-| tag/badge | `el-tag` | `a-tag` |
+| 场景       | Element Plus             | Ant Design Vue                         |
+| ---------- | ------------------------ | -------------------------------------- |
+| 日期值格式 | 字符串 `'2024-01-01'`    | dayjs 对象，提交前需 `.format()`       |
+| 表单绑定   | `:model="formData"`      | `:model="formData"`（一致）            |
+| 表单验证   | `:rules="rules"`         | `:rules="rules"`（一致）               |
+| 加载状态   | `v-loading="loading"`    | `:loading="loading"`（在 spin 组件上） |
+| 弹窗       | `el-dialog`              | `a-modal`                              |
+| 分页       | `el-pagination`          | `a-pagination`                         |
+| 消息提示   | `ElMessage.success()`    | `message.success()`                    |
+| 确认弹窗   | `ElMessageBox.confirm()` | `Modal.confirm()`                      |
+| tag/badge  | `el-tag`                 | `a-tag`                                |
 
 ---
 
@@ -79,7 +79,7 @@ import dayjs from 'dayjs'
   v-model:value="formData.{fieldName}"
   :rows="4"
   placeholder="请输入{fieldLabel}"
-  :maxlength="{maxLength}"
+  :maxlength="{ maxLength }"
   show-count
 />
 ```
@@ -126,10 +126,7 @@ import dayjs from 'dayjs'
 ### [RADIO_COMPONENT]
 
 ```vue
-<a-radio-group
-  v-model:value="formData.{fieldName}"
-  button-style="solid"
->
+<a-radio-group v-model:value="formData.{fieldName}" button-style="solid">
   <a-radio-button
     v-for="item in {fieldName}Options"
     :key="item.value"
@@ -204,43 +201,47 @@ Ant Design Vue 表格使用 `columns` 配置式写法，与 Element Plus slot �
 
 ```typescript
 // 在 script setup 中定义 columns 配置
-import type { TableColumnsType } from 'ant-design-vue'
+import type { TableColumnsType } from "ant-design-vue";
 
 const columns: TableColumnsType = [
   {
-    title: '#',
-    key: 'index',
+    title: "#",
+    key: "index",
     width: 60,
-    align: 'center',
-    customRender: ({ index }) => 
+    align: "center",
+    customRender: ({ index }) =>
       (pagination.currentPage - 1) * pagination.pageSize + index + 1,
   },
   // 普通列
   {
-    title: '{columnLabel}',
-    dataIndex: '{columnName}',
-    align: '{align}',
-    ellipsis: {showTooltip},  // showTooltip: true 时开启
+    title: "{columnLabel}",
+    dataIndex: "{columnName}",
+    align: "{align}",
+    ellipsis: { showTooltip }, // showTooltip: true 时开启
   },
   // 枚举列
   {
-    title: '状态',
-    dataIndex: 'status',
-    align: 'center',
+    title: "状态",
+    dataIndex: "status",
+    align: "center",
     customRender: ({ record }) => {
-      const item = STATUS_OPTIONS.find(o => o.value === record.status)
-      return h(ATag, { color: STATUS_COLOR[record.status] }, () => item?.label ?? '-')
+      const item = STATUS_OPTIONS.find((o) => o.value === record.status);
+      return h(
+        ATag,
+        { color: STATUS_COLOR[record.status] },
+        () => item?.label ?? "-"
+      );
     },
   },
   // 操作列
   {
-    title: '操作',
-    key: 'action',
+    title: "操作",
+    key: "action",
     width: 160,
-    align: 'center',
-    fixed: 'right',
+    align: "center",
+    fixed: "right",
   },
-]
+];
 ```
 
 ```vue
@@ -338,7 +339,7 @@ const columns: TableColumnsType = [
 ### [SUCCESS_MESSAGE]
 
 ```typescript
-message.success('操作成功')
+message.success("操作成功");
 ```
 
 ### [CONFIRM_DELETE]
@@ -346,15 +347,15 @@ message.success('操作成功')
 ```typescript
 await new Promise<void>((resolve, reject) => {
   Modal.confirm({
-    title: '警告',
-    content: '确认删除该条数据？删除后不可恢复。',
-    okText: '确认删除',
-    okType: 'danger',
-    cancelText: '取消',
+    title: "警告",
+    content: "确认删除该条数据？删除后不可恢复。",
+    okText: "确认删除",
+    okType: "danger",
+    cancelText: "取消",
     onOk: resolve,
     onCancel: reject,
-  })
-})
+  });
+});
 ```
 
 ---
@@ -401,13 +402,13 @@ await new Promise<void>((resolve, reject) => {
 ### 图标导入
 
 ```typescript
-import { 
-  PlusOutlined, 
-  SearchOutlined, 
+import {
+  PlusOutlined,
+  SearchOutlined,
   ReloadOutlined,
   EditOutlined,
   DeleteOutlined,
-} from '@ant-design/icons-vue'
+} from "@ant-design/icons-vue";
 ```
 
 ---
@@ -427,10 +428,111 @@ Ant Design Vue 的表格有内置 loading，但整页加载需要使用 `a-spin`
 ## 枚举列辅助函数
 
 ```typescript
-import { h } from 'vue'
-import { Tag as ATag } from 'ant-design-vue'
+import { h } from "vue";
+import { Tag as ATag } from "ant-design-vue";
 
-const STATUS_COLOR: Record<number, string> = { 1: 'green', 0: 'red' }
+const STATUS_COLOR: Record<number, string> = { 1: "green", 0: "red" };
 const getStatusLabel = (val: number) =>
-  STATUS_OPTIONS.find(o => o.value === val)?.label ?? '-'
+  STATUS_OPTIONS.find((o) => o.value === val)?.label ?? "-";
 ```
+
+---
+
+## [IMPORT_MESSAGE]
+
+```typescript
+import { message } from "ant-design-vue";
+```
+
+## [IMPORT_CONFIRM]
+
+```typescript
+import { Modal } from "ant-design-vue";
+```
+
+---
+
+## 列表页样式（写入 {moduleName}-list.vue 的 style 块）
+
+```scss
+/* 由 adapter 提供，写入 <style scoped lang="scss"> */
+.{moduleName}-list {
+  /* 查询区下边距 */
+  .ant-form {
+    margin-bottom: 12px;
+  }
+
+  /* 工具栏 */
+  .toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+  }
+
+  /* 分页 */
+  :deep(.ant-pagination) {
+    margin-top: 16px;
+    text-align: right;
+  }
+}
+```
+
+---
+
+## [DETAIL_CONTAINER]
+
+```vue
+<a-card :bordered="false" class="detail-card">
+  <!-- 内容区 -->
+</a-card>
+```
+
+```scss
+/* 写入 {moduleName}-detail.vue 的 style 块 */
+.detail-card {
+  margin: 16px;
+}
+```
+
+## [BACK_BUTTON]
+
+```vue
+<a-button @click="router.back()">
+  <template #icon><ArrowLeftOutlined /></template>返回
+</a-button>
+```
+
+```typescript
+// script setup 中导入
+import { ArrowLeftOutlined } from "@ant-design/icons-vue";
+```
+
+## [EDIT_BUTTON]
+
+```vue
+<a-button type="primary" @click="handleEdit">
+  <template #icon><EditOutlined /></template>编辑
+</a-button>
+```
+
+```typescript
+import { EditOutlined } from "@ant-design/icons-vue";
+```
+
+## [DESCRIPTIONS_COMPONENT]
+
+```vue
+<a-descriptions :column="2" bordered style="margin-top: 16px">
+  <a-descriptions-item
+    v-for="field in detailFields"
+    :key="field.name"
+    :label="field.label"
+    :span="field.span ?? 1"
+  >
+    {{ formatDetailValue(field, detail?.[field.name]) }}
+  </a-descriptions-item>
+</a-descriptions>
+```
+
+> `detailFields` 是从 `PageSchema.detailFields` 导入的静态数组（在 script setup 中直接声明），
+> `formatDetailValue` 由 `crud-detail.md` 的值格式化函数提供，与本 adapter 无关。
