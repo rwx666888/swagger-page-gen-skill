@@ -12,42 +12,73 @@ description: 主工作流：从 Swagger 接口一键生成完整 CRUD 页面套�
 
 ## 执行前准备
 
-在开始任何生成前，**必须**完成以下检查：
+在开始任何生成前，**必须**按顺序完成以下步骤：
 
 ```
-☐ 读取 foundation/page-schema.md       — 了解 PageSchema 结构
-☐ 读取 foundation/coding-conventions.md — 了解编码规范
-☐ 读取 foundation/api-contract.md       — 了解 API 层规范
-☐ 读取项目根目录 .page-gen.yml          — 获取项目配置
-☐ 根据 ui_library 读取对应 adapter      — element-plus 或 ant-design-vue
+☐ 1. 读取 foundation/page-schema.md          — 了解 PageSchema 结构
+☐ 2. 读取 foundation/coding-conventions.md   — 了解编码规范
+☐ 3. 读取 foundation/api-contract.md         — 了解 API 层规范
+☐ 4. 读取项目根目录 .page-gen.yml            — 获取项目原始配置
+☐ 5. 执行 foundation/config-validator.md     — 校验配置，生成 .page-gen.lock.yml
+☐ 6. 根据 lock 文件 verified.tech.ui_library  — 加载对应 adapter
 ```
+
+> **步骤 5 必须在步骤 4 之后、步骤 6 之前执行。**  
+> 步骤 6 起的所有配置，**统一读取 `.page-gen.lock.yml` 的 `verified` 节**，  
+> 不再直接引用 `.page-gen.yml` 中的任何值。
 
 ---
 
 ## 工作流执行顺序
 
 ```
+Phase 0: 配置校验（新增）
+  └── config-validator → 输出 .page-gen.lock.yml + 校验摘要
+
 Phase 1: 解析
   └── swagger-analyzer → 输出 PageSchema（草稿）
 
 Phase 2: 用户确认
   └── 输出确认摘要 → 等待用户确认或修改
 
-Phase 3: 并行生成
-  ├── types/{module}.ts            — 类型定义
-  ├── api/{module}.ts         — API 函数
-  ├── composables/use-{module}-list.ts  — 列表逻辑
-  ├── composables/use-{module}-form.ts  — 表单逻辑
-  ├── views/{module}-page/{module}-list.vue  — 列表页
-  ├── views/{module}-page/{module}-form.vue  — 表单弹窗
-  └── views/{module}-page/{module}-detail.vue — 详情页（可选）
+Phase 3: 并行生成（基于 lock 文件配置）
+  ├── types/{module}.ts
+  ├── api/{module}.ts
+  ├── composables/use-{module}-list.ts
+  ├── composables/use-{module}-form.ts
+  ├── views/{module}-page/{module}-list.vue
+  ├── views/{module}-page/{module}-form.vue
+  └── views/{module}-page/{module}-detail.vue（可选）
 
 Phase 4: 路由片段
   └── 输出路由配置片段（不直接写入，由用户手动或 incremental-update 处理）
 
-Phase 5: 完成报告
-  └── 输出文件清单 + 待处理事项
+Phase 5: 完成报告 + QA 质量检查 + 配置同步建议
+  └── 文件清单 + QA 报告 + 是否同步配置询问
 ```
+
+---
+
+## Phase 0 — 配置校验阶段（必须优先执行）
+
+调用 `foundation/config-validator.md` 完整流程：
+
+1. 检查 `.page-gen.lock.yml` 是否存在且指纹有效
+
+   - 有效 → 告知用户跳过校验，直接使用 lock 文件
+   - 无效或不存在 → 执行完整校验流程
+
+2. 扫描项目实际（package.json、src/ 目录结构、request 封装文件）
+
+3. 与 `.page-gen.yml` 逐项 diff，分级处理：
+
+   - 🔴 阻断级 → **停止，展示冲突，等待用户确认**
+   - 🟡 警告级 → 自动采用实际值，汇总展示
+   - 🟢 静默级 → 自动处理，写入日志
+
+4. 落盘 `.page-gen.lock.yml`
+
+5. 输出校验摘要后，等待用户输入 swagger 内容，继续 Phase 1
 
 ---
 
@@ -98,6 +129,8 @@ C. 自然语言描述的接口
 
 ## Phase 3 — 代码生成阶段
 
+> **本阶段所有路径、函数名、组件来源，必须来自 `.page-gen.lock.yml` 的 `verified` 节，不得直接读取 `.page-gen.yml`。**
+
 按以下顺序生成文件，**每个文件生成后立即输出**，不要等全部完成再显示：
 
 ### 文件 1：类型定义
@@ -105,7 +138,7 @@ C. 自然语言描述的接口
 调用规则：基于 PageSchema 生成，参考 `foundation/coding-conventions.md` 中的类型规范。
 
 ```typescript
-// src/types/{moduleName}.ts
+// src/types/{moduleName}.ts  ← 路径来自 lock.verified.paths.types
 // 生成内容：
 // - {ModuleNamePascal}ListItem  （来自 tableColumns）
 // - {ModuleNamePascal}Query     （来自 searchFields）
@@ -119,9 +152,10 @@ C. 自然语言描述的接口
 调用规则：基于 PageSchema.meta 中的接口定义，参考 `foundation/api-contract.md`。
 
 ```typescript
-// src/api/{moduleName}.ts
+// src/api/{moduleName}.ts  ← 路径来自 lock.verified.paths.api
+// import 路径来自 lock.verified.paths.request
+// 函数名来自 lock.verified.request.method_names
 // 生成：list / create / update / delete / detail 函数
-// 参数类型、返回类型来自文件1
 ```
 
 ### 文件 3：列表 Composable
@@ -129,7 +163,7 @@ C. 自然语言描述的接口
 调用规则：`domain/crud-list.md` 的 composable 骨架 + 对应 adapter 的消息/确认组件。
 
 ```typescript
-// src/composables/use-{moduleName}-list.ts
+// src/composables/use-{moduleName}-list.ts  ← 路径来自 lock.verified.paths.composables
 ```
 
 ### 文件 4：表单 Composable
@@ -137,7 +171,7 @@ C. 自然语言描述的接口
 调用规则：`domain/crud-form.md` 的 composable 骨架。
 
 ```typescript
-// src/composables/use-{moduleName}-form.ts
+// src/composables/use-{moduleName}-form.ts  ← 路径来自 lock.verified.paths.composables
 ```
 
 ### 文件 5：列表页视图
@@ -145,20 +179,17 @@ C. 自然语言描述的接口
 调用规则：`domain/crud-list.md` 的 .vue 骨架 + 对应 adapter 填充所有 UI 组件。
 
 ```vue
-<!-- src/views/{moduleName}-page/{moduleName}-list.vue -->
+<!-- src/views/{moduleName}-page/{moduleName}-list.vue  ← 路径来自 lock.verified.paths.views -->
+<!-- UI 组件来自 lock.verified.tech.ui_library 对应的 adapter -->
 ```
 
 ### 文件 6：表单弹窗视图
-
-调用规则：`domain/crud-form.md` 的 .vue 骨架 + adapter 填充。
 
 ```vue
 <!-- src/views/{moduleName}-page/{moduleName}-form.vue -->
 ```
 
 ### 文件 7：详情页视图（如 PageSchema 包含 detailFields）
-
-调用规则：`domain/crud-detail.md` + adapter 填充。
 
 ```vue
 <!-- src/views/{moduleName}-page/{moduleName}-detail.vue -->
@@ -171,11 +202,11 @@ C. 自然语言描述的接口
 生成路由配置，**不直接写入文件**，以代码块形式输出供用户手动添加，或调用 `incremental-update` 自动合并：
 
 ```typescript
-// 路由配置片段（添加到 src/router/index.ts 或对应的路由组文件）
+// 路由配置片段（添加到 lock.verified.paths.router 对应文件）
 {
   path: '/{moduleName}',
   component: Layout,
-  name: '{ModuleNamePascal}Menu',
+  name: '{ModuleNamePascal}Menu',   // ← 后缀来自 lock.verified.router.level1_suffix
   meta: {
     title: '{moduleNameCn}管理',
     icon: '',
@@ -184,7 +215,7 @@ C. 自然语言描述的接口
     {
       path: 'list',
       component: () => import('@/views/{moduleName}-page/{moduleName}-list.vue'),
-      name: '{ModuleNamePascal}PageList',
+      name: '{ModuleNamePascal}PageList',  // ← 后缀来自 lock.verified.router.level2_suffix
       meta: { title: '{moduleNameCn}列表' },
     },
   ],
@@ -193,9 +224,9 @@ C. 自然语言描述的接口
 
 ---
 
-## Phase 5 — 完成报告
+## Phase 5 — 完成报告 + QA + 配置同步建议
 
-生成完毕后，输出结构化报告：
+### 5.1 生成完成报告
 
 ```markdown
 ## ✅ 生成完成
@@ -216,13 +247,56 @@ C. 自然语言描述的接口
 1. **路由** — 将上方路由片段添加到 `src/router/index.ts`
 2. **roleId 选项** — `user-form.vue` 中角色下拉框的 options 需要接口加载，已留 TODO 注释
 3. **权限码** — 路由的 `meta.code` 需要根据实际权限系统填写
+```
 
-### 📌 TODO 注释位置
+### 5.2 QA 质量检查（基于 .page-gen.lock.yml）
 
-- `src/api/user.ts:23` — 检查接口地址是否与实际环境一致
-- `src/views/user-page/user-form.vue:45` — 加载角色列表选项
-- `src/composables/use-user-list.ts:67` — 导出功能占位
+代码生成完成后，以 `.page-gen.lock.yml` 的 `verified` 节为唯一依据，执行以下检查：
 
+**检查项：**
+
+| 检查项      | 校验规则                                                       |
+| ----------- | -------------------------------------------------------------- |
+| Import 路径 | 所有 import 路径必须与 `verified.paths.*` 一致                 |
+| 请求函数名  | 必须使用 `verified.request.method_names` 中定义的函数名        |
+| 导出方式    | 与 `verified.request.export_style` 一致（named/default）       |
+| 响应处理    | `response_unwrapped: true` 时返回类型不含包装层                |
+| UI 组件来源 | 所有 UI 组件 import 必须来自 `verified.tech.ui_library` 对应包 |
+| 文件命名    | 符合 `verified.codegen.page_suffix` 和 `dir_suffix`            |
+| 目录存在性  | 引用 `path_existence` 中为 false 的路径时，标注警告            |
+
+**QA 报告输出格式（追加在完成报告后）：**
+
+```markdown
+### 🔍 QA 质量检查（基于 .page-gen.lock.yml）
+
+| 检查项         | 结果                                              |
+| -------------- | ------------------------------------------------- |
+| Import 路径    | ✅ 全部与 lock 文件一致                           |
+| 请求函数名     | ✅ 使用 get/post/put/del，符合配置                |
+| 响应处理方式   | ✅ response_unwrapped=true，返回类型正确          |
+| UI 组件来源    | ✅ 全部来自 element-plus                          |
+| 文件路径规范   | ✅ 符合 paths.\* 配置                             |
+| 目标目录存在性 | ⚠️ src/composables 目录尚未创建，请手动创建后运行 |
+```
+
+### 5.3 配置同步建议
+
+若 `.page-gen.lock.yml` 的 `diff_log.warning_conflicts` 不为空，追加询问：
+
+```markdown
+### 📋 配置文件同步建议
+
+.page-gen.lock.yml 与 .page-gen.yml 存在差异，建议更新配置文件以保持一致：
+
+· request.method*names.delete：del → delete*
+
+[输入"同步配置"自动更新 .page-gen.yml | 输入"跳过"保留原配置]
+```
+
+### 5.4 下一步提示
+
+```markdown
 ### 下一步
 
 - 输入"自动合并路由"可调用 incremental-update 工作流
@@ -236,8 +310,9 @@ C. 自然语言描述的接口
 
 | 错误情况                         | 处理方式                                     |
 | -------------------------------- | -------------------------------------------- |
+| .page-gen.yml 不存在             | 提示用户创建配置文件，提供模板，终止流程     |
+| 配置校验发现阻断级冲突           | 停在 Phase 0，等用户确认后再继续             |
 | swagger 无法解析                 | 停在 Phase 1，请用户检查格式                 |
-| 找不到 .page-gen.yml             | 提示用户创建配置文件，提供模板               |
 | 某个文件已存在且 overwrite=false | 跳过该文件，在报告中标注                     |
 | 字段类型无法推断                 | 默认为 input，在 TODO 中标注                 |
 | 接口超过 30 个字段               | 提示用户确认是否全部纳入，建议按使用频率筛选 |

@@ -220,11 +220,11 @@ export function use{ModuleNamePascal}List() {
         currentPage: pagination.currentPage,
         pageSize: pagination.pageSize,
       })
-      // response_unwrapped: true  → res 直接是 PageResult，用 res.list / res.total
-      // response_unwrapped: false → res 是 ApiResponse<PageResult>，用 res.data.list / res.data.total
+      // response_unwrapped: true  → res 直接是 PageResult，用 res.list / res.totalCount
+      // response_unwrapped: false → res 是 ApiResponse<PageResult>，用 res.data.list / res.data.totalCount
       // 根据 .page-gen.yml 中 request.response_unwrapped 配置决定
       tableData.value = res.list ?? []
-      pagination.total = res.total ?? 0
+      pagination.total = res.totalCount ?? 0
     } catch (e) {
       console.error(e)
     } finally {

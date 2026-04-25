@@ -9,23 +9,24 @@ description: 基于 Swagger/OpenAPI 文档自动生成 Vue3 CRUD 页面的完整
 
 ```
 swagger-page-gen/
-├── SKILL.md                         # 本文件，总入口与使用说明
+├── SKILL.md                              # 本文件，总入口与使用说明
 ├── foundation/
-│   ├── coding-conventions.md        # 编码规范（TS、composables、文件组织）
-│   ├── api-contract.md              # API 请求封装规范
-│   └── page-schema.md               # PageSchema 数据契约（各层通信接口）
+│   ├── config-validator.md              # 配置校验与落盘（必读，生成前执行）
+│   ├── coding-conventions.md            # 编码规范（TS、composables、文件组织）
+│   ├── api-contract.md                  # API 请求封装规范
+│   └── page-schema.md                   # PageSchema 数据契约（各层通信接口）
 ├── domain/
-│   ├── swagger-analyzer.md          # Swagger 解析与字段推断
-│   ├── crud-list.md                 # 列表页模式（与UI无关）
-│   ├── crud-form.md                 # 表单页模式（与UI无关）
-│   └── crud-detail.md              # 详情页模式（与UI无关）
+│   ├── swagger-analyzer.md              # Swagger 解析与字段推断
+│   ├── crud-list.md                     # 列表页模式（与UI无关）
+│   ├── crud-form.md                     # 表单页模式（与UI无关）
+│   └── crud-detail.md                   # 详情页模式（与UI无关）
 ├── adapter/
-│   ├── element-plus.md              # Element Plus 组件映射与用法
-│   ├── ant-design-vue.md            # Ant Design Vue 组件映射与用法
-│   └── http-client.md               # axios 请求封装模板
+│   ├── element-plus.md                  # Element Plus 组件映射与用法
+│   ├── ant-design-vue.md                # Ant Design Vue 组件映射与用法
+│   └── http-client.md                   # axios 请求封装模板
 └── workflow/
-    ├── swagger-to-crud.md           # 主流程：一键从 swagger 生成全套页面
-    └── incremental-update.md        # 增量更新：路由/API 增量合并
+    ├── swagger-to-crud.md               # 主流程：一键从 swagger 生成全套页面
+    └── incremental-update.md            # 增量更新：路由/API 增量合并
 ```
 
 ## 使用前：项目配置
@@ -114,6 +115,10 @@ router:
   level2_suffix: Page # 二级路由名称后缀
 ```
 
+> **注意**：`.page-gen.yml` 是人工填写的初始配置，可能与项目实际存在偏差。  
+> 技能启动时会自动执行配置校验（`foundation/config-validator.md`），  
+> 校验结论落盘至 `.page-gen.lock.yml`，后续代码生成和 QA **以 lock 文件为准**。
+
 ## 快速开始
 
 ### 方式一：一键生成（推荐）
@@ -137,8 +142,20 @@ Claude 在执行任何生成任务前，**必须**按以下顺序读取：
 
 1. `foundation/page-schema.md` — 了解数据契约（必读）
 2. `foundation/coding-conventions.md` — 了解编码规范（必读）
-3. `.page-gen.yml` — 读取项目配置（必读）
-4. 对应的 `adapter/*.md` — 根据配置中 `ui_library` 加载
-5. 对应的任务 skill — 根据用户需求加载
+3. `foundation/api-contract.md` — 了解 API 层规范（必读）
+4. `.page-gen.yml` — 读取项目原始配置（必读）
+5. `foundation/config-validator.md` — **执行配置校验，生成 `.page-gen.lock.yml`**（必读，读取配置后立即执行）
+6. 对应的 `adapter/*.md` — 根据 lock 文件中 `verified.tech.ui_library` 加载
+7. 对应的任务 skill — 根据用户需求加载
 
-**不要跳过前三步**，否则生成代码会违反规范或使用错误的 UI 组件。
+**不要跳过前五步**，尤其是步骤 5——配置校验是代码质量的基础保障。  
+步骤 6 起，**所有配置引用均来自 `.page-gen.lock.yml` 的 `verified` 节**，不再直接使用 `.page-gen.yml`。
+
+## 文件职责说明
+
+| 文件                 | 写入者       | 用途                                       |
+| -------------------- | ------------ | ------------------------------------------ |
+| `.page-gen.yml`      | 用户手动维护 | 初始配置，人工填写                         |
+| `.page-gen.lock.yml` | AI 自动生成  | 经校验的可信快照，代码生成和 QA 的唯一依据 |
+
+`.page-gen.lock.yml` 建议加入版本控制（git），方便团队共享已验证的配置状态。
